@@ -76,3 +76,25 @@ npm run build
 ## 工作台使用
 
 移动入口 /desk/index.html。使用 HTTPS 或 localhost 首次在线打开。草稿存于 localStorage，确认的日志存于 IndexedDB。支持定位、离线重开及 JSON 导出，数据按设备及站点保留。
+
+### 移动工作台 field-notebook v1 → v2 迁移与巡检核验
+
+`public/desk/` 是无构建步骤的原生 ES 模块工作台（Vite 仅原样发布 `public/`）：
+
+- `/desk/index.html`：**新版 v2 工作台**。首次打开把 `field-notebook-v1` 数据库从版本 1 升级到版本 2：
+  - 升级只新增 `sources`（来源材料索引）、`verifications`（核验回执）、`patrol-tasks`（可办巡检）、`meta`（迁移检查点）四个仓，**原样保留 `observations` 仓与每条旧观察**；
+  - 旧观察的原 `id`、`created`（原始时间）、`point`（坐标）在迁移、合并、回执全程只读，绝不以当前时间/坐标覆盖；
+  - 迁移按条写检查点，中断后重开自动续跑，管线与领取均幂等；全新设备只建空结构，**不播种任何示例数据**。
+- `/desk/legacy/index.html`（另有 `/desk/v1.html`、`/desk/old.html` 等跳转别名）：**保留的旧版入口**，仍是原来的现场记录/导出界面与 `field-notebook-draft` 草稿键；存储层对数据库版本兼容（v1 显式打开失败时以当前版本打开，v2 下仍读同一个 `observations` 仓），并在新版升级时主动 `versionchange` 让位。回退到旧入口后，两条 P05 之类的原件仍可查、可导出、可继续提交。
+- 跨窗口占用通过 `localStorage` 心跳（`presence.js`）探测：旧版窗口开着时，新版会明确提示录入人「仍可继续提交」及接续方式；旧窗口也会提示新版已接手。
+
+巡检核验规则（核心纯逻辑在 `public/desk/core.js`，存储/事务在 `store.js`）：
+
+- 只有同时具备**原 ID、可解析的原始时间、坐标、点位**的观察才允许领取核验；不完整的 P06 类草稿不会被清除，仍在原表单/草稿键中继续填写，补全提交后以原草稿 ID 成为可核验来源。
+- 来源键统一为 `v1-obs:<原ID>`，无论材料来自旧库迁移、旧版导出 JSON 导入还是旧窗口；领取在单个 IndexedDB 读写事务内按来源键去重，**同一来源用原 ID 双次/重复领取只返回同一张回执，只生成一条 `patrol-tasks` 可办巡检**。
+- 每张回执含回执号、受理状态「已受理」、原始时间与坐标；受理结果通过 `patrol-todo.js` 幂等回写到 Vue 巡检模块共用的 `localStorage` 键 `flood-control-patrol:entries` 的 `patrol` 数组（按 `来源键/来源ID` upsert，保留既有示例与其它模块行），在 `/patrol` 巡检记录中可见待办。启动与重复领取时会对账补写，中断重开不会丢关联、不会重复派单。
+- 旧版导出的 `field-notebook.json`（数组或 `{observations}` 包裹）可通过「导入旧版导出原件」或 `window.FieldNotebook.importJson()` 进入同一核验链路。
+
+页面暴露稳定的自动化接口 `window.FieldNotebook`（别名 `window.fieldNotebook`）：`migrate(opts)`、`status()`、`claim(idOrRow)`、`importJson()`、`reconcile()`、`getDraft()/setDraft()`、`presenceOthers()`；旧入口暴露 `window.FieldNotebookV1.records()/dbVersion()/exportJson()`。
+
+桌面/CI 验证：`cd frontend && npx vitest run`（含 `tests/desk-core.test.ts` 的迁移/幂等规则）；`npm run build` 会通过 `vue-tsc` 并把 `public/desk` 原样拷到 `dist/desk`。

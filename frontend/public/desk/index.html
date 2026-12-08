@@ -1,32 +1,119 @@
-<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#166554"><title>防汛装备检查记录助手</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./desk.css">
-</head><body><main><header><a href="/warehouse">业务模块</a><h1>防汛装备检查记录助手</h1><p>用手机记录点位与观察。首次打开后，可在离线状态下继续填写和保存。</p></header>
-<output id="status" aria-live="polite"></output><section>
-  <h2>现场观察</h2>
-  <form id="form">
-    <label
-      >点位名称<input
-        id="site"
-        required
-        maxlength="80"
-        autocomplete="off"
-        placeholder="例如：南坡二号样点" /></label
-    ><label
-      >观察笔记<textarea id="note" required maxlength="3000"></textarea>
-    </label>
-    <div class="controls">
-      <button id="locate" class="secondary" type="button">记录当前位置</button
-      ><small id="location"></small>
-    </div>
-    <p><button>保存到本机</button></p>
-  </form>
-</section>
-<section>
-  <div class="controls">
-    <h2>本机日志</h2>
-    <button id="export" class="secondary">导出日志</button>
-  </div>
-  <div id="items"></div>
-</section>
-</main><script type="module" src="./main.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#166554" />
+    <title>防汛装备检查记录助手 · 移动巡检工作台 v2</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./desk.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <nav class="head-links" aria-label="入口导航">
+          <a href="/warehouse">业务模块</a>
+          <a href="./legacy/index.html" data-testid="legacy-entry-link" target="_blank" rel="noopener">
+            旧版入口（v1 原窗口）
+          </a>
+        </nav>
+        <h1>防汛装备检查记录助手</h1>
+        <p>
+          用手机记录点位与观察，首次打开后可在离线状态下继续填写和保存。移动工作台已把
+          field-notebook-v1 数据库从版本 1 迁移到版本 2：旧观察按原 ID、坐标、时间按来源接续巡检核验，
+          草稿继续填写、迁移不清除，同一来源重复领取只生成一次巡检。
+        </p>
+      </header>
+
+      <output id="status" aria-live="polite"></output>
+
+      <section id="migration-panel" class="panel" data-testid="migration-panel" aria-labelledby="migration-title">
+        <div class="panel-head">
+          <h2 id="migration-title">存储迁移 · field-notebook-v1 版本 1 → 版本 2</h2>
+          <button id="migrate-run" class="secondary" type="button" data-testid="migrate-run">
+            继续 / 重新迁移
+          </button>
+        </div>
+        <p id="migration-state" class="mig-state" data-testid="migration-state" data-kind="pending">
+          正在准备迁移…
+        </p>
+        <p id="migration-detail" class="muted" data-testid="migration-detail"></p>
+        <p id="occupancy" class="occupancy" data-testid="occupancy" hidden>
+          <span id="occupancy-text" data-testid="occupancy-text"></span>
+          <a id="legacy-link" class="occupancy-link" href="./legacy/index.html" target="_blank" rel="noopener"
+            data-testid="legacy-link">前往旧版窗口核对</a>
+        </p>
+      </section>
+
+      <section id="verify-panel" class="panel" data-testid="verify-panel" aria-labelledby="verify-title">
+        <div class="panel-head">
+          <h2 id="verify-title">旧观察巡检核验</h2>
+          <div class="controls">
+            <button id="import-export" class="secondary" type="button" data-testid="import-export">
+              导入旧版导出原件
+            </button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden data-testid="import-file" />
+          </div>
+        </div>
+        <p class="muted">
+          仅接收原 ID、原始时间、坐标与点位完整的观察；同一来源（原 ID）重复领取只生成一次可办巡检，
+          回执受理状态回写到「巡检记录」待办。
+        </p>
+
+        <h3 class="block-title">来源材料（按原 ID 保留坐标与时间）</h3>
+        <div id="source-list" data-testid="source-list"></div>
+
+        <h3 class="block-title">可办巡检待办（同一来源仅一条）</h3>
+        <div id="task-list" data-testid="task-list"></div>
+
+        <h3 class="block-title">核验回执与受理状态</h3>
+        <div id="receipt-list" data-testid="receipt-list"></div>
+      </section>
+
+      <section aria-labelledby="form-title">
+        <h2 id="form-title">现场观察</h2>
+        <div id="draft-panel" class="draft-panel" data-testid="draft-panel" hidden>
+          <span id="draft-summary" data-testid="draft-summary"></span>
+          <button id="draft-resume" class="secondary" type="button" data-testid="draft-resume">继续填写草稿</button>
+        </div>
+        <form id="form">
+          <label
+            >点位名称<input
+              id="site"
+              required
+              maxlength="80"
+              autocomplete="off"
+              placeholder="例如：P05 五号闸口 / 南坡二号样点"
+          /></label>
+          <label
+            >观察笔记<textarea id="note" required maxlength="3000"></textarea>
+          </label>
+          <div class="controls">
+            <button id="locate" class="secondary" type="button">记录当前位置</button>
+            <small id="location"></small>
+          </div>
+          <p><button>保存到本机</button></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="logs-title">
+        <div class="controls logs-head">
+          <h2 id="logs-title">本机日志（v1 原件仓）</h2>
+          <button id="export" class="secondary">导出日志</button>
+        </div>
+        <div id="items"></div>
+      </section>
+
+      <footer class="desk-foot">
+        <a href="/patrol" data-testid="patrol-todo-link">在业务模块查看巡检待办（巡检记录）</a>
+        <span
+          >数据按设备保存在本机；新版部署后仍保留
+          <a href="./legacy/index.html" data-testid="legacy-footer-link">旧版入口 /desk/legacy/</a>
+          的有效读取路径，回退后可查看版本 1 两条原件。</span
+        >
+      </footer>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

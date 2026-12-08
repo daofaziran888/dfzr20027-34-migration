@@ -1,0 +1,1 @@
+{"name":"desk-verify","private":true,"type":"module","version":"1.0.0","dependencies":{"fake-indexeddb":"^6.0.0","playwright":"^1.48.2"}}

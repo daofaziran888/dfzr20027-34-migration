@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#166554" />
+    <title>防汛装备检查记录助手 · 旧版工作台 v1</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./desk.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <nav class="head-links" aria-label="入口导航">
+          <a href="/warehouse">业务模块</a>
+          <a href="../index.html" data-testid="new-entry-link">新版巡检核验（v2）</a>
+        </nav>
+        <h1>防汛装备检查记录助手</h1>
+        <p>
+          旧版移动入口（field-notebook-v1）。用手机记录点位与观察，首次打开后可在离线状态下继续填写和保存。
+          旧库原件的 ID、坐标与时间保持不变。
+        </p>
+      </header>
+
+      <div id="legacy-banner" class="occupancy legacy-banner" data-testid="legacy-banner">
+        <span id="legacy-banner-text" data-testid="legacy-banner-text">
+          你正在使用旧版窗口；本窗口仍可查看、导出和提交版本 1 记录。
+        </span>
+        <a href="../index.html" data-testid="legacy-to-v2">前往新版进行巡检核验</a>
+      </div>
+
+      <output id="status" aria-live="polite"></output>
+      <section>
+        <h2>现场观察</h2>
+        <form id="form">
+          <label
+            >点位名称<input
+              id="site"
+              required
+              maxlength="80"
+              autocomplete="off"
+              placeholder="例如：南坡二号样点"
+          /></label>
+          <label
+            >观察笔记<textarea id="note" required maxlength="3000"></textarea>
+          </label>
+          <div class="controls">
+            <button id="locate" class="secondary" type="button">记录当前位置</button>
+            <small id="location"></small>
+          </div>
+          <p><button>保存到本机</button></p>
+        </form>
+      </section>
+      <section>
+        <div class="controls">
+          <h2>本机日志</h2>
+          <button id="export" class="secondary">导出日志</button>
+        </div>
+        <div id="items"></div>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

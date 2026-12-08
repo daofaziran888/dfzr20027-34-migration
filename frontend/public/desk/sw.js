@@ -1,13 +1,28 @@
 const prefix = `field-notebook:${self.registration.scope}:`;
-const cacheName = prefix + "a626b2a543523bc9";
+const cacheName = prefix + "v2-migration-20261208";
 const assets = [
   "./index.html",
   "./desk.css",
   "./main.js",
   "./client.js",
+  "./core.js",
+  "./store.js",
+  "./patrol-todo.js",
+  "./presence.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
+  "./legacy/index.html",
+  "./legacy/desk.css",
+  "./legacy/main.js",
+  "./legacy/client.js",
+  "./legacy/core.js",
+  "./legacy/legacy-store.js",
+  "./legacy/presence.js",
+  "./legacy/sw.js",
+  "./legacy/manifest.webmanifest",
+  "./legacy/icon-192.png",
+  "./legacy/icon-512.png",
 ];
 self.addEventListener("install", (event) => {
   event.waitUntil(
